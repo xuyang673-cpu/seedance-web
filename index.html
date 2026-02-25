@@ -1,0 +1,2314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI视频生成，迸发灵感创意</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%236366f1'/%3E%3Cpath fill='white' d='M8 10h16v2H8zm0 5h12v2H8zm0 5h14v2H8z'/%3E%3C/svg%3E" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --card-bg: #fff;
+      --card-border: #e5e5ea;
+      --text: #1d1d1f;
+      --text-muted: #6e6e73;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      font-family: "Noto Sans SC", -apple-system, sans-serif;
+      color: var(--text);
+      display: flex;
+    }
+
+    /* 左侧侧边栏 */
+    .sidebar {
+      width: 200px;
+      flex-shrink: 0;
+      background: #fff;
+      border-right: 1px solid var(--card-border);
+      padding: 16px 0;
+    }
+
+    .sidebar-category {
+      padding: 0 16px;
+    }
+
+    .sidebar-category-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .sidebar-category-title .caret {
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--text-muted);
+      transition: transform 0.2s;
+    }
+
+    .sidebar-category:not(.is-expanded) .sidebar-category-title .caret {
+      transform: rotate(-180deg);
+    }
+
+    .sidebar-category:not(.is-expanded) .sidebar-nav {
+      display: none;
+    }
+
+    .sidebar-nav {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .sidebar-nav-item {
+      margin: 0;
+    }
+
+    .sidebar-nav-item a {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px 8px 36px;
+      font-size: 13px;
+      color: var(--text);
+      text-decoration: none;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .sidebar-nav-item a:hover {
+      background: #f5f5f7;
+    }
+
+    .sidebar-nav-item a.active {
+      background: #eff6ff;
+      color: var(--primary);
+      font-weight: 500;
+    }
+
+    .sidebar-nav-item .nav-icon {
+      font-size: 16px;
+      opacity: 0.85;
+    }
+
+    .main-content {
+      flex: 1;
+      min-width: 0;
+      padding: 32px 24px 48px;
+      overflow-y: auto;
+    }
+
+    .main-content .page-panel {
+      display: none;
+    }
+
+    .main-content .page-panel.is-active {
+      display: block;
+    }
+
+    .page-placeholder {
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 40px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 15px;
+    }
+
+    .page-title {
+      text-align: center;
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 28px;
+      letter-spacing: -0.02em;
+    }
+
+    .card {
+      max-width: 820px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 24px 28px 20px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+    }
+
+    /* 多模态上传区：左侧上传按钮 + 右侧预览列表 */
+    .uploads {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .upload-btns {
+      display: flex;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .upload-btn {
+      width: 88px;
+      height: 88px;
+      border: 1px dashed var(--card-border);
+      border-radius: var(--radius-sm);
+      background: #fafafa;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .upload-btn:hover {
+      border-color: var(--primary);
+      background: #f0effe;
+      color: var(--primary);
+    }
+
+    .upload-btn .icon {
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .upload-btn.audio .icon { font-size: 22px; }
+
+    .uploads-preview {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      min-height: 88px;
+      align-items: flex-start;
+    }
+
+    .preview-card {
+      position: relative;
+      width: 88px;
+      height: 88px;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: #e8e8ec;
+      flex-shrink: 0;
+    }
+
+    .preview-card .preview-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .preview-card .preview-thumb.video-placeholder {
+      object-fit: contain;
+      background: #d1d1d6;
+    }
+
+    .preview-card .preview-label {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 4px 6px;
+      background: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .preview-card .preview-delete {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 22px;
+      height: 22px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .preview-card:hover .preview-delete {
+      display: flex;
+    }
+
+    .preview-card .preview-delete:hover {
+      background: #c00;
+    }
+
+    .preview-card.audio-only .preview-thumb {
+      display: none;
+    }
+
+    .preview-card.audio-only .preview-label {
+      top: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+    }
+
+    /* @ 参考列表弹层 */
+    .at-list {
+      position: absolute;
+      min-width: 200px;
+      max-width: 280px;
+      max-height: 240px;
+      overflow-y: auto;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      z-index: 100;
+      display: none;
+    }
+
+    .at-list.is-open {
+      display: block;
+    }
+
+    .at-list-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text);
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .at-list-item:last-child {
+      border-bottom: none;
+    }
+
+    .at-list-item:hover {
+      background: #f5f5f7;
+    }
+
+    .at-list-item .at-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: 4px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #e8e8ec;
+    }
+
+    .at-list-item .at-thumb.audio-only {
+      object-fit: none;
+      background: #e8e8ec;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .at-list-item .at-name {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 提示词输入：输入框 + 框内左下角按钮 */
+    .prompt-wrap {
+      margin-bottom: 16px;
+      position: relative;
+    }
+
+    .prompt-area {
+      width: 100%;
+      min-height: 160px;
+      padding: 14px 16px 44px 16px;
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.6;
+      resize: vertical;
+      background: var(--card-bg);
+      color: var(--text);
+      display: block;
+    }
+
+    .prompt-area::placeholder {
+      color: #a1a1a6;
+    }
+
+    .prompt-area:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+    }
+
+    .prompt-actions {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      pointer-events: none;
+    }
+
+    .prompt-actions .btn-smart-creative {
+      pointer-events: auto;
+    }
+
+    .btn-smart-creative {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      font-size: 13px;
+      color: var(--primary);
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.2s, border-color 0.2s;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+
+    .btn-smart-creative:hover {
+      background: #f0effe;
+      border-color: var(--primary);
+    }
+
+    /* 智能提示词弹窗 */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .modal-overlay.is-open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 520px;
+      max-height: 85vh;
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    #smart-creative-modal .modal-header {
+      border-bottom: none;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 18px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .modal-close:hover {
+      background: #f5f5f7;
+      color: var(--text);
+    }
+
+    .smart-modal-tabs {
+      display: flex;
+      padding: 0 20px 16px;
+      gap: 10px;
+      border-bottom: 1px solid var(--card-border);
+      flex-shrink: 0;
+    }
+    .smart-modal-tab {
+      padding: 8px 18px;
+      border: 1px solid var(--card-border);
+      background: var(--card-bg);
+      font-size: 14px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-family: inherit;
+      border-radius: var(--radius-sm);
+      transition: color 0.2s, border-color 0.2s, background 0.2s;
+    }
+    .smart-modal-tab:hover {
+      color: var(--text);
+      border-color: #c7c7cc;
+    }
+    .smart-modal-tab.active {
+      color: #fff;
+      font-weight: 500;
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .modal-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px;
+      min-height: 280px;
+    }
+
+    .chat-messages {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chat-msg {
+      position: relative;
+      max-width: 90%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .chat-msg.bot {
+      align-self: flex-start;
+      padding-bottom: 32px;
+      background: #f5f5f7;
+      color: var(--text);
+    }
+
+    .chat-msg.user {
+      align-self: flex-end;
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .chat-msg-copy {
+      position: absolute;
+      right: 8px;
+      bottom: 6px;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      opacity: 0.75;
+      transition: opacity 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .chat-msg-copy svg {
+      width: 14px;
+      height: 14px;
+      pointer-events: none;
+    }
+    .chat-msg.bot .chat-msg-copy {
+      background: #e5e5ea;
+      color: var(--text);
+    }
+    .chat-msg.user .chat-msg-copy {
+      background: rgba(255,255,255,0.3);
+      color: #fff;
+    }
+    .chat-msg-copy:hover {
+      opacity: 1;
+    }
+    .chat-msg-copy.copied {
+      opacity: 1;
+    }
+
+    .smart-modal-product-wrap {
+      margin-top: 12px;
+      flex-shrink: 0;
+    }
+    .smart-modal-product-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .smart-modal-product-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .smart-modal-product-icon {
+      width: 18px;
+      height: 18px;
+      color: #3b82f6;
+    }
+    .smart-modal-product-id {
+      flex: 1;
+      max-width: 200px;
+      padding: 6px 10px;
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .smart-modal-product-id:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    .smart-modal-product-detail {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #f8f8fa;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+    }
+    .smart-modal-product-name-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .smart-modal-product-name {
+      display: inline-block;
+      padding: 4px 10px;
+      border: 1px solid var(--card-border);
+      background: var(--card-bg);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+      font-family: inherit;
+      transition: border-color 0.2s, background 0.2s;
+      text-align: left;
+      word-break: break-word;
+      max-width: 100%;
+    }
+    .smart-modal-product-name:hover {
+      border-color: var(--primary);
+      background: rgba(99, 102, 241, 0.06);
+    }
+    .smart-modal-product-selling-title {
+      color: var(--text-muted);
+      margin-right: 6px;
+    }
+    .smart-modal-product-selling {
+      margin-top: 8px;
+    }
+    .smart-modal-product-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .smart-modal-product-tag {
+      padding: 4px 10px;
+      border: 1px solid var(--card-border);
+      background: var(--card-bg);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      color: var(--text);
+      cursor: pointer;
+      font-family: inherit;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .smart-modal-product-tag:hover {
+      border-color: var(--primary);
+      background: rgba(99, 102, 241, 0.06);
+    }
+
+    .chat-input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-shrink: 0;
+    }
+
+    .chat-input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-family: inherit;
+      resize: none;
+      min-height: 44px;
+      max-height: 120px;
+    }
+
+    .chat-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .chat-send {
+      padding: 10px 18px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+      flex-shrink: 0;
+    }
+
+    .chat-send:hover {
+      background: var(--primary-hover);
+    }
+
+    .chat-send:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .modal-footer {
+      padding: 12px 20px;
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .smart-modal-bottom-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .smart-modal-bottom-row .smart-modal-product-wrap {
+      margin-top: 0;
+      flex: 1;
+      min-width: 0;
+    }
+    .smart-modal-bottom-row .smart-modal-product-detail {
+      margin-top: 8px;
+    }
+
+    /* 底部控制栏 */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      background: var(--card-bg);
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+      font-family: inherit;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .btn:hover {
+      border-color: #c7c7cc;
+      background: #f5f5f7;
+    }
+
+    .btn .arrow { font-size: 12px; opacity: 0.8; }
+
+    .params-inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .params-inline span {
+      padding: 0 4px;
+    }
+
+    .params-inline .sep {
+      width: 1px;
+      height: 14px;
+      background: var(--card-border);
+    }
+
+    /* 视频配置一条龙（比例 | 分辨率 | 时长 | 条数） */
+    .config-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0;
+      padding: 8px 14px;
+      background: #f0f0f2;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .config-strip:hover {
+      background: #e8e8ec;
+    }
+
+    .config-strip .strip-icon {
+      margin-right: 10px;
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .config-strip .strip-item {
+      padding: 0 10px;
+      white-space: nowrap;
+    }
+
+    .config-strip .strip-sep {
+      width: 1px;
+      height: 14px;
+      background: #d1d1d6;
+      flex-shrink: 0;
+    }
+
+    .btn-sound {
+      margin-left: 4px;
+    }
+
+    .btn-sound.is-on {
+      color: var(--primary);
+      border-color: rgba(99, 102, 241, 0.4);
+      background: #f0effe;
+    }
+
+    .btn-sound:not(.is-on) {
+      color: var(--text-muted);
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .token-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .btn-generate {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: inherit;
+      transition: background 0.2s;
+    }
+
+    .btn-generate:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-generate .icon { font-size: 16px; }
+
+    /* 生成结果区域：下方展开，一次多条向右排，多批向下排，每视频右下角下载 */
+    .generation-zone {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--card-border);
+      display: none;
+    }
+
+    .generation-zone.is-open {
+      display: block;
+    }
+
+    .generation-loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--text-muted);
+      font-size: 15px;
+    }
+    .generation-loading::before {
+      content: '';
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--card-border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: generation-spin 0.75s linear infinite;
+    }
+    @keyframes generation-spin {
+      to { transform: rotate(360deg); }
+    }
+    .generation-loading:not(.is-visible) {
+      display: none;
+    }
+
+    .generation-batches {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .generation-batches:empty {
+      display: none;
+    }
+
+    .generation-batch {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .result-video-wrap {
+      position: relative;
+      width: 200px;
+      flex-shrink: 0;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: #000;
+      border: 1px solid var(--card-border);
+    }
+
+    .result-video-wrap video {
+      display: block;
+      width: 100%;
+      height: auto;
+      vertical-align: top;
+    }
+
+    .generation-batch-header {
+      width: 100%;
+      margin-bottom: 12px;
+      padding: 12px 14px;
+      background: #f8f8fa;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      color: var(--text);
+    }
+    .generation-batch-header .batch-row { margin-bottom: 6px; }
+    .generation-batch-header .batch-row:last-child { margin-bottom: 0; }
+    .generation-batch-header .batch-label { color: var(--text-muted); margin-right: 8px; }
+    .generation-batch-header .batch-prompt { white-space: pre-wrap; word-break: break-word; }
+
+    .result-video-download {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.65);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      transition: background 0.2s;
+    }
+
+    .result-video-download:hover {
+      background: rgba(0,0,0,0.85);
+    }
+
+    /* 参数配置：点击配置条后向上弹窗 */
+    .config-popup-wrap {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      pointer-events: none;
+    }
+
+    .config-popup-wrap.is-open {
+      display: block;
+      pointer-events: auto;
+    }
+
+    .config-popup-backdrop {
+      position: absolute;
+      inset: 0;
+      background: transparent;
+    }
+
+    .config-panel {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 520px;
+      max-height: 70vh;
+      overflow-y: auto;
+      bottom: 0;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 14px 18px 16px;
+      box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.12);
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .config-popup-wrap:not(.is-open) .config-panel {
+      opacity: 0;
+      transform: translateX(-50%) translateY(20px);
+      pointer-events: none;
+    }
+
+    .config-popup-wrap.is-open .config-panel {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .config-panel h3 {
+      font-size: 13px;
+      font-weight: 600;
+      margin: 0 0 8px;
+      color: var(--text);
+    }
+
+    .config-row {
+      margin-bottom: 12px;
+    }
+
+    .config-row:last-of-type { margin-bottom: 0; }
+
+    .config-row label {
+      display: block;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .ratio-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ratio-opt {
+      padding: 5px 10px;
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      font-size: 12px;
+      background: var(--card-bg);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .ratio-opt:hover {
+      border-color: #c7c7cc;
+    }
+
+    .ratio-opt.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .res-options {
+      display: flex;
+      gap: 6px;
+    }
+
+    .res-opt {
+      padding: 5px 12px;
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      font-size: 12px;
+      background: var(--card-bg);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .res-opt.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .duration-mode {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .duration-mode button {
+      padding: 4px 10px;
+      border: none;
+      background: transparent;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .duration-mode button.active {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .duration-mode button.underline {
+      border-bottom: 1px dashed var(--card-border);
+    }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .slider-wrap input[type="range"] {
+      flex: 1;
+      max-width: 180px;
+      height: 5px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: var(--card-border);
+      border-radius: 3px;
+    }
+
+    .slider-wrap input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--primary);
+      cursor: pointer;
+    }
+
+    .slider-value {
+      min-width: 44px;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    /* ---------- 原料库页面 ---------- */
+    .material-page { max-width: 1280px; margin: 0 auto; }
+    .breadcrumb {
+      font-size: 13px; color: var(--text-muted); margin-bottom: 20px;
+    }
+    .breadcrumb a { color: var(--text-muted); text-decoration: none; }
+    .breadcrumb a:hover { color: var(--primary); }
+    .breadcrumb span { margin: 0 6px; }
+    .material-filters {
+      background: var(--card-bg); border: 1px solid var(--card-border);
+      border-radius: var(--radius); padding: 20px 24px; margin-bottom: 16px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 20px;
+    }
+    .material-filters .field-full { grid-column: 1 / -1; }
+    .material-filters label {
+      display: block; font-size: 13px; color: var(--text); margin-bottom: 6px;
+    }
+    .material-filters input,
+    .material-filters select {
+      width: 100%; padding: 8px 12px; border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm); font-size: 13px; font-family: inherit;
+    }
+    .material-filters .row-buttons { grid-column: 1 / -1; display: flex; gap: 12px; }
+    .btn-query { background: var(--primary); color: #fff; border: none; padding: 8px 20px; border-radius: var(--radius-sm); font-size: 13px; cursor: pointer; }
+    .btn-query:hover { background: var(--primary-hover); }
+    .btn-reset { background: var(--card-bg); color: var(--text); border: 1px solid var(--card-border); padding: 8px 20px; border-radius: var(--radius-sm); font-size: 13px; cursor: pointer; }
+    .btn-reset:hover { background: #f5f5f7; }
+    .material-actions {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+    }
+    .material-actions .btn-upload,
+    .material-actions .btn-ai-supplement,
+    .material-actions .btn-export {
+      min-height: 36px;
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-sizing: border-box;
+    }
+    .btn-upload { background: var(--primary); color: #fff; border: none; }
+    .btn-upload:hover { background: var(--primary-hover); }
+    .btn-ai-supplement { background: var(--primary); color: #fff; border: none; }
+    .btn-ai-supplement:hover { background: var(--primary-hover); }
+    .btn-export { background: var(--card-bg); color: var(--text); border: 1px solid var(--card-border); }
+    .btn-export:hover { background: #f5f5f7; }
+    .material-table-wrap {
+      background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius); overflow: hidden;
+    }
+    .material-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .material-table th {
+      text-align: left; padding: 12px 14px; background: #fafafa; border-bottom: 1px solid var(--card-border); font-weight: 500; color: var(--text);
+    }
+    .material-table td { padding: 12px 14px; border-bottom: 1px solid var(--card-border); color: var(--text); }
+    .material-table tr:last-child td { border-bottom: none; }
+    .material-table .col-check { width: 40px; }
+    .material-table .col-cover { width: 80px; }
+    .material-table .col-id { width: 90px; }
+    .material-table .col-type { width: 100px; }
+    .material-table .col-brand { width: 100px; }
+    .material-table .col-gid { width: 100px; }
+    .material-table .col-gname { width: 120px; }
+    .material-table .col-batch { width: 70px; }
+    .material-table .col-mname { width: 100px; }
+    .material-table .col-status { width: 80px; }
+    .material-table .col-ftype { width: 60px; }
+    .material-table .col-time { width: 95px; }
+    .material-table .col-oa { width: 90px; }
+    .material-table .col-op { width: 100px; }
+    .cover-thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; background: #eee; }
+    .status-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+    .status-tag.enabled { background: #dcfce7; color: #166534; }
+    .material-table .op-link { color: var(--primary); cursor: pointer; margin-right: 8px; }
+    .material-table .op-link:hover { text-decoration: underline; }
+    .material-table .op-toggle { color: var(--primary); font-size: 12px; cursor: pointer; }
+    .table-toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 8px 14px 0; margin-bottom: 4px; }
+    .table-toolbar .op-bar-toggle { font-size: 12px; color: var(--text-muted); }
+
+    /* 视频Agent 弹窗（原料库入口）：与视频Agent 功能一致，生成结果右下角为「保存至当前商品」 */
+    .video-agent-modal-overlay {
+      display: none; position: fixed; inset: 0; z-index: 600; background: rgba(0,0,0,0.4);
+      align-items: center; justify-content: center; padding: 24px;
+    }
+    .video-agent-modal-overlay.is-open { display: flex; }
+    .video-agent-modal {
+      width: 100%; max-width: 820px; max-height: 90vh; overflow-y: auto;
+      background: var(--card-bg); border-radius: var(--radius); box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    }
+    .video-agent-modal .modal-agent-header {
+      display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--card-border);
+    }
+    .video-agent-modal .modal-agent-title { font-size: 16px; font-weight: 600; margin: 0; }
+    .video-agent-modal .modal-agent-close { width: 32px; height: 32px; border: none; background: none; font-size: 20px; cursor: pointer; color: var(--text-muted); }
+    .video-agent-modal .modal-agent-close:hover { color: var(--text); }
+    .video-agent-modal .card { margin: 0; border: none; border-radius: 0; box-shadow: none; }
+    .result-video-save-product {
+      position: absolute; right: 8px; bottom: 8px;
+      padding: 6px 10px; border: none; border-radius: var(--radius-sm);
+      background: var(--primary); color: #fff; font-size: 12px; cursor: pointer; white-space: nowrap;
+    }
+    .result-video-save-product:hover { background: var(--primary-hover); }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="sidebar-category is-expanded" id="sidebar-category">
+      <div class="sidebar-category-title">
+        <span class="nav-icon">🎬</span>
+        AI视频工具
+        <span class="caret" aria-hidden="true">^</span>
+      </div>
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-item"><a href="#" data-page="video-make" class="nav-link"><span class="nav-icon">📝</span>视频制作</a></li>
+        <li class="sidebar-nav-item"><a href="#" data-page="video-lib" class="nav-link"><span class="nav-icon">📁</span>视频库</a></li>
+        <li class="sidebar-nav-item"><a href="#" data-page="material" class="nav-link"><span class="nav-icon">🖼</span>原料库</a></li>
+        <li class="sidebar-nav-item"><a href="#" data-page="review" class="nav-link"><span class="nav-icon">✔</span>在线审核</a></li>
+        <li class="sidebar-nav-item"><a href="#" data-page="video-agent" class="nav-link active"><span class="nav-icon">🤖</span>视频Agent</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="page-panel" id="panel-video-make">
+      <div class="page-placeholder">视频制作 · 敬请期待</div>
+    </div>
+    <div class="page-panel" id="panel-video-lib">
+      <div class="page-placeholder">视频库 · 敬请期待</div>
+    </div>
+    <div class="page-panel" id="panel-material">
+      <div class="material-page">
+        <nav class="breadcrumb">
+          <a href="#">创意工具</a><span>/</span><a href="#">AI视频工具</a><span>/</span><span>原料库</span>
+        </nav>
+        <div class="material-filters">
+          <div>
+            <label>品牌名称</label>
+            <input type="text" placeholder="请输入品牌名称" />
+          </div>
+          <div>
+            <label>商品ID</label>
+            <input type="text" placeholder="请输入商品ID" />
+          </div>
+          <div>
+            <label>商品名称</label>
+            <input type="text" placeholder="请输入商品名称" />
+          </div>
+          <div>
+            <label>素材名称</label>
+            <input type="text" placeholder="请输入素材名称" />
+          </div>
+          <div>
+            <label>上传OA</label>
+            <input type="text" placeholder="请输入上传OA" />
+          </div>
+          <div>
+            <label>素材状态</label>
+            <select><option>启用</option><option>禁用</option></select>
+          </div>
+          <div>
+            <label>素材类型</label>
+            <select><option>自运营实拍</option></select>
+          </div>
+          <div class="field-full">
+            <label>上传时间</label>
+            <input type="text" placeholder="开始日期" style="width:160px;display:inline-block;margin-right:8px" />
+            <input type="text" placeholder="结束日期" style="width:160px;display:inline-block" />
+          </div>
+          <div class="row-buttons">
+            <button type="button" class="btn-query">查询</button>
+            <button type="button" class="btn-reset">重置</button>
+          </div>
+        </div>
+        <div class="material-actions">
+          <button type="button" class="btn-upload"><span>↑</span> 上传素材</button>
+          <button type="button" class="btn-ai-supplement" id="btn-ai-supplement"><span>✨</span> AI素材增补</button>
+          <button type="button" class="btn-export"><span>↓</span> 导出素材</button>
+        </div>
+        <div class="material-table-wrap">
+          <div class="table-toolbar">
+            <span class="op-bar-toggle">操作栏开启</span>
+          </div>
+          <table class="material-table">
+            <thead>
+              <tr>
+                <th class="col-check"><input type="checkbox" /></th>
+                <th class="col-cover">视频封面</th>
+                <th class="col-id">素材源ID</th>
+                <th class="col-type">素材类型</th>
+                <th class="col-brand">品牌名称</th>
+                <th class="col-gid">商品ID</th>
+                <th class="col-gname">商品名称</th>
+                <th class="col-batch">素材批次</th>
+                <th class="col-mname">素材名称</th>
+                <th class="col-status">素材状态</th>
+                <th class="col-ftype">文件类型</th>
+                <th class="col-time">上传时间</th>
+                <th class="col-time">更新时间</th>
+                <th class="col-oa">上传OA</th>
+                <th class="col-op">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="col-check"><input type="checkbox" /></td>
+                <td class="col-cover"><img src="https://vccpvideo.appsimg.com/vip-ms/waitou_sp_video/1771929995.509093_49715840--ele_cover.jpg" alt="" class="cover-thumb" /></td>
+                <td class="col-id">41656</td>
+                <td class="col-type">自运营实拍</td>
+                <td class="col-brand">阿迪达斯...</td>
+                <td class="col-gid">69187026...</td>
+                <td class="col-gname">【T头鞋】...</td>
+                <td class="col-batch">1</td>
+                <td class="col-mname">绑鞋带+侧...</td>
+                <td class="col-status"><span class="status-tag enabled">启用</span></td>
+                <td class="col-ftype">mp4</td>
+                <td class="col-time">2026-02-...</td>
+                <td class="col-time">2026-02-...</td>
+                <td class="col-oa">shuwin.lu</td>
+                <td class="col-op"><span class="op-link">编辑</span><span class="op-toggle">启用</span></td>
+              </tr>
+              <tr>
+                <td class="col-check"><input type="checkbox" /></td>
+                <td class="col-cover"><img src="https://vccpvideo.appsimg.com/vip-ms/waitou_sp_video/1771929995.509093_49715840--ele_cover.jpg" alt="" class="cover-thumb" /></td>
+                <td class="col-id">41657</td>
+                <td class="col-type">自运营实拍</td>
+                <td class="col-brand">阿迪达斯...</td>
+                <td class="col-gid">69187026...</td>
+                <td class="col-gname">【T头鞋】...</td>
+                <td class="col-batch">1</td>
+                <td class="col-mname">质感细腻+...</td>
+                <td class="col-status"><span class="status-tag enabled">启用</span></td>
+                <td class="col-ftype">mp4</td>
+                <td class="col-time">2026-02-...</td>
+                <td class="col-time">2026-02-...</td>
+                <td class="col-oa">shuwin.lu</td>
+                <td class="col-op"><span class="op-link">编辑</span><span class="op-toggle">启用</span></td>
+              </tr>
+              <tr>
+                <td class="col-check"><input type="checkbox" /></td>
+                <td class="col-cover"><img src="https://vccpvideo.appsimg.com/vip-ms/waitou_sp_video/1771929995.509093_49715840--ele_cover.jpg" alt="" class="cover-thumb" /></td>
+                <td class="col-id">41658</td>
+                <td class="col-type">自运营实拍</td>
+                <td class="col-brand">阿迪达斯...</td>
+                <td class="col-gid">69187026...</td>
+                <td class="col-gname">【T头鞋】...</td>
+                <td class="col-batch">1</td>
+                <td class="col-mname">开头+潮流...</td>
+                <td class="col-status"><span class="status-tag enabled">启用</span></td>
+                <td class="col-ftype">mp4</td>
+                <td class="col-time">2026-02-...</td>
+                <td class="col-time">2026-02-...</td>
+                <td class="col-oa">shuwin.lu</td>
+                <td class="col-op"><span class="op-link">编辑</span><span class="op-toggle">启用</span></td>
+              </tr>
+              <tr>
+                <td class="col-check"><input type="checkbox" /></td>
+                <td class="col-cover"><img src="https://vccpvideo.appsimg.com/vip-ms/waitou_sp_video/1771929995.509093_49715840--ele_cover.jpg" alt="" class="cover-thumb" /></td>
+                <td class="col-id">41659</td>
+                <td class="col-type">自运营实拍</td>
+                <td class="col-brand">阿迪达斯...</td>
+                <td class="col-gid">69187026...</td>
+                <td class="col-gname">【T头鞋】...</td>
+                <td class="col-batch">1</td>
+                <td class="col-mname">侧边展示...</td>
+                <td class="col-status"><span class="status-tag enabled">启用</span></td>
+                <td class="col-ftype">mp4</td>
+                <td class="col-time">2026-02-...</td>
+                <td class="col-time">2026-02-...</td>
+                <td class="col-oa">shuwin.lu</td>
+                <td class="col-op"><span class="op-link">编辑</span><span class="op-toggle">启用</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 视频Agent 功能弹窗（AI素材增补入口）：与视频Agent 一致，生成视频右下角为「保存至当前商品」 -->
+      <div class="video-agent-modal-overlay" id="video-agent-modal-wrap" aria-hidden="true">
+        <div class="video-agent-modal">
+          <div class="modal-agent-header">
+            <h2 class="modal-agent-title">视频Agent</h2>
+            <button type="button" class="modal-agent-close" id="video-agent-modal-close" aria-label="关闭">×</button>
+          </div>
+          <div class="card" style="padding: 20px 24px 24px;">
+            <div class="uploads">
+              <div class="upload-btns">
+                <label class="upload-btn" tabindex="0"><span class="icon">+</span><span>图片</span><input type="file" accept="image/*" multiple hidden /></label>
+                <label class="upload-btn" tabindex="0"><span class="icon">+</span><span>视频</span><input type="file" accept="video/mp4,video/quicktime" multiple hidden /></label>
+                <label class="upload-btn audio" tabindex="0"><span class="icon">♪</span><span>音频</span><input type="file" accept="audio/*" multiple hidden /></label>
+              </div>
+              <div class="uploads-preview" id="agent-modal-preview"></div>
+            </div>
+            <div class="prompt-wrap">
+              <textarea class="prompt-area" id="agent-modal-prompt" placeholder="输入提示词，描述你想要的视频内容…" rows="3"></textarea>
+              <div class="prompt-actions">
+                <button type="button" class="btn-smart-creative" id="agent-modal-btn-smart">✨ 智能提示词</button>
+              </div>
+            </div>
+            <div class="toolbar">
+              <div class="toolbar-left">
+                <div class="config-strip" title="配置"><span class="strip-icon">↕</span><span class="strip-item">智能</span><span class="strip-sep"></span><span class="strip-item">720p</span><span class="strip-sep"></span><span class="strip-item">5秒</span><span class="strip-sep"></span><span class="strip-item">4条</span></div>
+                <button type="button" class="btn btn-sound is-on">🔊 输出声音</button>
+              </div>
+              <div class="toolbar-right">
+                <button type="button" class="btn-generate" id="agent-modal-btn-generate"><span class="icon">↑</span> 开始生成</button>
+              </div>
+            </div>
+            <div class="generation-zone" id="agent-modal-generation-zone" aria-hidden="true">
+              <div class="generation-loading" id="agent-modal-loading">生成中…</div>
+              <div class="generation-batches" id="agent-modal-batches"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="page-panel" id="panel-review">
+      <div class="page-placeholder">在线审核 · 敬请期待</div>
+    </div>
+    <div class="page-panel is-active" id="panel-video-agent">
+  <h1 class="page-title">AI视频生成，迸发灵感创意</h1>
+
+  <div class="card">
+    <div class="uploads">
+      <div class="upload-btns">
+        <label class="upload-btn" tabindex="0">
+          <span class="icon">+</span>
+          <span>图片</span>
+          <input type="file" id="input-image" accept="image/*" multiple hidden />
+        </label>
+        <label class="upload-btn" tabindex="0">
+          <span class="icon">+</span>
+          <span>视频</span>
+          <input type="file" id="input-video" accept="video/mp4,video/quicktime" multiple hidden />
+        </label>
+        <label class="upload-btn audio" tabindex="0">
+          <span class="icon">♪</span>
+          <span>音频</span>
+          <input type="file" id="input-audio" accept="audio/mpeg,audio/wav,audio/*" multiple hidden />
+        </label>
+      </div>
+      <div class="uploads-preview" id="uploads-preview"></div>
+    </div>
+
+    <div class="prompt-wrap">
+      <textarea
+        id="prompt-area"
+        class="prompt-area"
+        placeholder="续写，镜头逐渐切换到叶子的第一视角，紧贴叶子的运动轨迹，跟随它在空中向前滑行，运动平滑而沉浸，伴随着细微的风感与自然的加速、减速变化。随着叶子不断飞行，环境逐步过渡到北极，下方是一望无际的冰原与冷蓝色的海洋，一只北极熊正…… 输入 @ 可插入参考素材"
+      ></textarea>
+      <div class="at-list" id="at-list" role="listbox"></div>
+      <div class="prompt-actions">
+        <button type="button" class="btn-smart-creative" id="btn-smart-creative">✨ 智能提示词</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <div class="config-strip" id="config-strip" title="点击展开/收起详细配置">
+          <span class="strip-icon" aria-hidden="true">↕</span>
+          <span class="strip-item" id="strip-ratio">智能</span>
+          <span class="strip-sep"></span>
+          <span class="strip-item" id="strip-res">720p</span>
+          <span class="strip-sep"></span>
+          <span class="strip-item" id="strip-duration">5秒</span>
+          <span class="strip-sep"></span>
+          <span class="strip-item" id="strip-count">2条</span>
+        </div>
+        <button type="button" class="btn btn-sound is-on" id="btn-sound" title="点击可关闭声音">🔊 输出声音</button>
+      </div>
+      <div class="toolbar-right">
+        <button type="button" class="btn-generate" id="btn-generate"><span class="icon">↑</span> 开始生成</button>
+      </div>
+    </div>
+
+    <!-- 生成结果区域：点击开始生成后在下方展开 -->
+    <div class="generation-zone" id="generation-zone" aria-hidden="true">
+      <div class="generation-loading" id="generation-loading">生成中…</div>
+      <div class="generation-batches" id="generation-batches"></div>
+    </div>
+
+  </div>
+
+  <!-- 配置向上弹窗：比例、分辨率、时长、条数 -->
+  <div class="config-popup-wrap" id="config-popup-wrap" aria-hidden="true">
+    <div class="config-popup-backdrop" id="config-popup-backdrop"></div>
+    <div class="config-panel" id="config-panel">
+      <h3>视频比例</h3>
+      <div class="config-row">
+        <div class="ratio-options">
+          <button type="button" class="ratio-opt">21:9</button>
+          <button type="button" class="ratio-opt">16:9</button>
+          <button type="button" class="ratio-opt">4:3</button>
+          <button type="button" class="ratio-opt">1:1</button>
+          <button type="button" class="ratio-opt">3:4</button>
+          <button type="button" class="ratio-opt">9:16</button>
+          <button type="button" class="ratio-opt active">智能</button>
+        </div>
+      </div>
+      <h3>分辨率</h3>
+      <div class="config-row">
+        <div class="res-options">
+          <button type="button" class="res-opt">480p</button>
+          <button type="button" class="res-opt active">720p</button>
+        </div>
+      </div>
+      <h3>视频时长</h3>
+      <div class="config-row">
+        <div class="duration-mode">
+          <button type="button" class="active">按秒数</button>
+          <button type="button" class="underline">智能时长</button>
+        </div>
+        <div class="slider-wrap">
+          <input type="range" id="duration-slider" min="4" max="15" value="5" />
+          <span class="slider-value" id="duration-value">5 秒</span>
+        </div>
+      </div>
+      <h3>选择生成数量</h3>
+      <div class="config-row">
+        <div class="slider-wrap">
+          <input type="range" id="count-slider" min="1" max="5" value="2" />
+          <span class="slider-value" id="count-value">2 条</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 智能提示词弹窗 -->
+  <div class="modal-overlay" id="smart-creative-modal" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-title">智能提示词</h2>
+        <button type="button" class="modal-close" id="modal-close" aria-label="关闭">×</button>
+      </div>
+      <div class="smart-modal-tabs" role="tablist">
+        <button type="button" class="smart-modal-tab active" role="tab" id="tab-empty" aria-selected="true" data-tab="empty">商品空镜</button>
+        <button type="button" class="smart-modal-tab" role="tab" id="tab-ad" aria-selected="false" data-tab="ad">广告素材</button>
+      </div>
+      <div class="modal-body">
+        <div class="chat-messages" id="chat-messages"></div>
+        <div class="chat-input-row">
+          <textarea class="chat-input" id="chat-input" placeholder="输入你的想法或回答…" rows="2"></textarea>
+          <button type="button" class="chat-send" id="chat-send">发送</button>
+        </div>
+        <div class="smart-modal-bottom-row">
+          <div class="smart-modal-product-wrap">
+            <div class="smart-modal-product-row">
+              <span class="smart-modal-product-label" aria-hidden="true">
+                <svg class="smart-modal-product-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                  <line x1="3" y1="6" x2="21" y2="6"/>
+                  <path d="M16 10a4 4 0 0 1-8 0"/>
+                </svg>
+              </span>
+              <input type="text" class="smart-modal-product-id" id="smart-product-id" placeholder="输入商品ID" autocomplete="off"/>
+            </div>
+            <div class="smart-modal-product-detail" id="smart-product-detail" hidden>
+              <div class="smart-modal-product-name-row">
+                <span class="smart-modal-product-selling-title">商品名称：</span>
+                <button type="button" class="smart-modal-product-name" id="smart-product-name" data-fill=""></button>
+              </div>
+              <div class="smart-modal-product-selling">
+                <span class="smart-modal-product-selling-title">卖点：</span>
+                <div class="smart-modal-product-tags" id="smart-product-tags"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  </div>
+  </main>
+
+  <script>
+    (function () {
+      // ---------- 侧边栏导航 ----------
+      var sidebarCategory = document.getElementById('sidebar-category');
+      var navLinks = document.querySelectorAll('.sidebar-nav .nav-link');
+      var panels = document.querySelectorAll('.main-content .page-panel');
+
+      sidebarCategory.querySelector('.sidebar-category-title').addEventListener('click', function () {
+        sidebarCategory.classList.toggle('is-expanded');
+      });
+
+      navLinks.forEach(function (link) {
+        link.addEventListener('click', function (e) {
+          e.preventDefault();
+          var page = this.getAttribute('data-page');
+          navLinks.forEach(function (l) { l.classList.remove('active'); });
+          this.classList.add('active');
+          panels.forEach(function (p) {
+            p.classList.remove('is-active');
+            if (p.id === 'panel-' + page) p.classList.add('is-active');
+          });
+        });
+      });
+
+      // ---------- 参考文件列表：上传、右侧预览、悬停删除、@ 插入 ----------
+      var refsList = [];
+      var countImage = 0;
+      var countVideo = 0;
+      var countAudio = 0;
+      var uploadsPreview = document.getElementById('uploads-preview');
+      var promptArea = document.getElementById('prompt-area');
+      var atList = document.getElementById('at-list');
+
+      function nextName(type) {
+        if (type === 'image') { countImage += 1; return '图片' + countImage; }
+        if (type === 'video') { countVideo += 1; return '视频' + countVideo; }
+        countAudio += 1;
+        return '音频' + countAudio;
+      }
+
+      function renderPreviewCard(item) {
+        var card = document.createElement('div');
+        card.className = 'preview-card' + (item.type === 'audio' ? ' audio-only' : '');
+        card.dataset.id = item.id;
+        var thumb = document.createElement(item.type === 'image' ? 'img' : item.type === 'video' ? 'video' : 'div');
+        thumb.className = 'preview-thumb' + (item.type === 'audio' ? ' audio-only' : item.type === 'video' ? ' video-placeholder' : '');
+        if (item.type === 'image') thumb.src = item.url;
+        if (item.type === 'video') {
+          thumb.src = item.url;
+          thumb.muted = true;
+          thumb.preload = 'metadata';
+        }
+        if (item.type === 'audio') thumb.textContent = '♪';
+        var label = document.createElement('span');
+        label.className = 'preview-label';
+        label.textContent = item.name;
+        var btnDel = document.createElement('button');
+        btnDel.type = 'button';
+        btnDel.className = 'preview-delete';
+        btnDel.setAttribute('aria-label', '删除');
+        btnDel.textContent = '×';
+        btnDel.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var id = card.dataset.id;
+          refsList = refsList.filter(function (r) { return r.id !== id; });
+          if (item.url && item.url.indexOf('blob:') === 0) URL.revokeObjectURL(item.url);
+          card.remove();
+          renderAtList();
+        });
+        card.appendChild(thumb);
+        card.appendChild(label);
+        card.appendChild(btnDel);
+        return card;
+      }
+
+      function addFiles(type, files) {
+        if (!files || !files.length) return;
+        for (var i = 0; i < files.length; i++) {
+          var file = files[i];
+          var url = URL.createObjectURL(file);
+          var name = nextName(type);
+          var id = 'ref-' + type + '-' + Date.now() + '-' + i;
+          var item = { id: id, type: type, name: name, url: url, file: file };
+          refsList.push(item);
+          uploadsPreview.appendChild(renderPreviewCard(item));
+        }
+        renderAtList();
+      }
+
+      function renderAtList() {
+        atList.innerHTML = '';
+        refsList.forEach(function (item) {
+          var row = document.createElement('div');
+          row.className = 'at-list-item';
+          row.dataset.name = item.name;
+          row.setAttribute('role', 'option');
+          var thumb = document.createElement(item.type === 'image' ? 'img' : item.type === 'video' ? 'video' : 'div');
+          thumb.className = 'at-thumb' + (item.type === 'audio' ? ' audio-only' : '');
+          if (item.type === 'image') thumb.src = item.url;
+          if (item.type === 'video') { thumb.src = item.url; thumb.muted = true; thumb.preload = 'metadata'; }
+          if (item.type === 'audio') thumb.textContent = '♪';
+          var nameSpan = document.createElement('span');
+          nameSpan.className = 'at-name';
+          nameSpan.textContent = item.name;
+          row.appendChild(thumb);
+          row.appendChild(nameSpan);
+          row.addEventListener('click', function () {
+            insertAtRef(item.name);
+            atList.classList.remove('is-open');
+          });
+          atList.appendChild(row);
+        });
+      }
+
+      function insertAtRef(name) {
+        var start = promptArea.selectionStart;
+        var end = promptArea.selectionEnd;
+        var text = promptArea.value;
+        var atIndex = text.lastIndexOf('@', start - 1);
+        if (atIndex === -1) {
+          promptArea.value = text.slice(0, end) + ' @' + name + ' ' + text.slice(end);
+          promptArea.selectionStart = promptArea.selectionEnd = end + name.length + 3;
+        } else {
+          var insertText = '@' + name + ' ';
+          promptArea.value = text.slice(0, atIndex) + insertText + text.slice(end);
+          promptArea.selectionStart = promptArea.selectionEnd = atIndex + insertText.length;
+        }
+        promptArea.focus();
+      }
+
+      function showAtList() {
+        if (refsList.length === 0) return;
+        atList.classList.add('is-open');
+        atList.style.top = '10px';
+        atList.style.left = '16px';
+      }
+
+      function hideAtList() {
+        atList.classList.remove('is-open');
+      }
+
+      document.getElementById('input-image').addEventListener('change', function () {
+        addFiles('image', this.files);
+        this.value = '';
+      });
+      document.getElementById('input-video').addEventListener('change', function () {
+        addFiles('video', this.files);
+        this.value = '';
+      });
+      document.getElementById('input-audio').addEventListener('change', function () {
+        addFiles('audio', this.files);
+        this.value = '';
+      });
+
+      promptArea.addEventListener('input', function () {
+        var pos = this.selectionStart;
+        var text = this.value;
+        var charBefore = pos > 0 ? text[pos - 1] : '';
+        if (charBefore === '@') showAtList();
+        else if (text.indexOf('@', pos) === -1 && text.lastIndexOf('@', pos - 1) === -1) hideAtList();
+      });
+
+      promptArea.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') hideAtList();
+      });
+
+      document.addEventListener('click', function (e) {
+        if (atList.classList.contains('is-open') && !atList.contains(e.target) && e.target !== promptArea) hideAtList();
+      });
+
+      // ---------- 配置条与面板 ----------
+      var configStrip = document.getElementById('config-strip');
+      var configPanel = document.getElementById('config-panel');
+      var stripRatio = document.getElementById('strip-ratio');
+      var stripRes = document.getElementById('strip-res');
+      var stripDuration = document.getElementById('strip-duration');
+      var stripCount = document.getElementById('strip-count');
+      var durationSlider = document.getElementById('duration-slider');
+      var durationValue = document.getElementById('duration-value');
+      var countSlider = document.getElementById('count-slider');
+      var countValue = document.getElementById('count-value');
+      var durationModeBySec = true; // 按秒数
+
+      function updateStripFromPanel() {
+        var ratioActive = document.querySelector('.ratio-opt.active');
+        var resActive = document.querySelector('.res-opt.active');
+        if (ratioActive) stripRatio.textContent = ratioActive.textContent.trim();
+        if (resActive) stripRes.textContent = resActive.textContent.trim();
+        stripDuration.textContent = durationModeBySec ? durationSlider.value + '秒' : '智能时长';
+        stripCount.textContent = countSlider.value + '条';
+      }
+
+      var configPopupWrap = document.getElementById('config-popup-wrap');
+      var configPopupBackdrop = document.getElementById('config-popup-backdrop');
+
+      function openConfigPopup() {
+        var rect = configStrip.getBoundingClientRect();
+        configPanel.style.bottom = (window.innerHeight - rect.top + 12) + 'px';
+        configPopupWrap.classList.add('is-open');
+        configPopupWrap.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeConfigPopup() {
+        configPopupWrap.classList.remove('is-open');
+        configPopupWrap.setAttribute('aria-hidden', 'true');
+      }
+
+      configStrip.addEventListener('click', function () {
+        if (configPopupWrap.classList.contains('is-open')) closeConfigPopup();
+        else openConfigPopup();
+      });
+      configPopupBackdrop.addEventListener('click', closeConfigPopup);
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && configPopupWrap.classList.contains('is-open')) closeConfigPopup();
+      });
+
+      var btnSound = document.getElementById('btn-sound');
+      btnSound.addEventListener('click', function () {
+        this.classList.toggle('is-on');
+        if (this.classList.contains('is-on')) {
+          this.textContent = '🔊 输出声音';
+          this.title = '点击可关闭声音';
+        } else {
+          this.textContent = '🔇 关闭声音';
+          this.title = '点击可开启声音';
+        }
+      });
+
+      durationSlider.addEventListener('input', function () {
+        var v = this.value;
+        durationValue.textContent = v + ' 秒';
+        if (durationModeBySec) stripDuration.textContent = v + '秒';
+      });
+
+      countSlider.addEventListener('input', function () {
+        var v = this.value;
+        countValue.textContent = v + ' 条';
+        stripCount.textContent = v + '条';
+      });
+
+      document.querySelectorAll('.ratio-opt').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.ratio-opt').forEach(function (b) { b.classList.remove('active'); });
+          this.classList.add('active');
+          stripRatio.textContent = this.textContent.trim();
+        });
+      });
+
+      document.querySelectorAll('.res-opt').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.res-opt').forEach(function (b) { b.classList.remove('active'); });
+          this.classList.add('active');
+          stripRes.textContent = this.textContent.trim();
+        });
+      });
+
+      var durationModeBtns = document.querySelectorAll('.duration-mode button');
+      durationModeBtns[0].addEventListener('click', function () {
+        durationModeBtns[0].classList.add('active');
+        durationModeBtns[1].classList.remove('active');
+        durationModeBySec = true;
+        stripDuration.textContent = durationSlider.value + '秒';
+      });
+      durationModeBtns[1].addEventListener('click', function () {
+        durationModeBtns[1].classList.add('active');
+        durationModeBtns[0].classList.remove('active');
+        durationModeBySec = false;
+        stripDuration.textContent = '智能时长';
+      });
+
+      updateStripFromPanel();
+
+      // ---------- 开始生成：下方展开生成区，mock 3s 后展示多条视频，右下角一键下载 ----------
+      var MOCK_VIDEO_URL = 'https://vccpvideo.appsimg.com/vip-ms/waitou_sp_video/1771929868.7434442_12292303--new_add_bgm_post_element_video_crop.mp4';
+      var generationZone = document.getElementById('generation-zone');
+      var generationLoading = document.getElementById('generation-loading');
+      var generationBatches = document.getElementById('generation-batches');
+      var btnGenerate = document.getElementById('btn-generate');
+
+      function createVideoCard(videoUrl, index) {
+        var wrap = document.createElement('div');
+        wrap.className = 'result-video-wrap';
+        var video = document.createElement('video');
+        video.src = videoUrl;
+        video.controls = true;
+        video.preload = 'metadata';
+        video.muted = false;
+        wrap.appendChild(video);
+        return wrap;
+      }
+
+      function appendBatch(count, promptText, refFiles) {
+        var existingBatches = generationBatches.querySelectorAll('.generation-batch').length;
+        var batch = document.createElement('div');
+        batch.className = 'generation-batch';
+        var header = document.createElement('div');
+        header.className = 'generation-batch-header';
+        var now = new Date();
+        var timeStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0') + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
+        header.innerHTML = '<div class="batch-row"><span class="batch-label">生成时间：</span>' + timeStr + '</div><div class="batch-row"><span class="batch-label">Prompt：</span><span class="batch-prompt">' + (promptText ? escapeHtml(promptText) : '—') + '</span></div><div class="batch-row"><span class="batch-label">参考文件：</span>' + (refFiles ? escapeHtml(refFiles) : '—') + '</div>';
+        batch.appendChild(header);
+        for (var i = 0; i < count; i++) {
+          batch.appendChild(createVideoCard(MOCK_VIDEO_URL, existingBatches * count + i));
+        }
+        generationBatches.appendChild(batch);
+      }
+
+      function escapeHtml(s) {
+        var div = document.createElement('div');
+        div.textContent = s;
+        return div.innerHTML;
+      }
+
+      btnGenerate.addEventListener('click', function () {
+        generationZone.classList.add('is-open');
+        generationZone.setAttribute('aria-hidden', 'false');
+        generationLoading.classList.add('is-visible');
+        setTimeout(function () {
+          generationLoading.classList.remove('is-visible');
+          var count = parseInt(countSlider.value, 10) || 2;
+          if (count < 1) count = 1;
+          if (count > 5) count = 5;
+          var promptText = (promptArea && promptArea.value) ? promptArea.value.trim() : '';
+          var refFiles = refsList && refsList.length ? refsList.map(function (r) { return r.name || r.id; }).join('、') : '';
+          appendBatch(count, promptText, refFiles);
+        }, 3000);
+      });
+
+      // ---------- 原料库：AI素材增补 → 视频Agent 弹窗（生成结果右下角「保存至当前商品」） ----------
+      var videoAgentModalWrap = document.getElementById('video-agent-modal-wrap');
+      var btnAiSupplement = document.getElementById('btn-ai-supplement');
+      var videoAgentModalClose = document.getElementById('video-agent-modal-close');
+      var agentModalBtnGenerate = document.getElementById('agent-modal-btn-generate');
+      var agentModalZone = document.getElementById('agent-modal-generation-zone');
+      var agentModalLoading = document.getElementById('agent-modal-loading');
+      var agentModalBatches = document.getElementById('agent-modal-batches');
+
+      function createVideoCardSaveToProduct(videoUrl, index) {
+        var wrap = document.createElement('div');
+        wrap.className = 'result-video-wrap';
+        var video = document.createElement('video');
+        video.src = videoUrl;
+        video.controls = true;
+        video.preload = 'metadata';
+        video.muted = false;
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'result-video-save-product';
+        btn.textContent = '保存至当前商品';
+        btn.addEventListener('click', function () {
+          alert('已保存至当前商品（mock）');
+        });
+        wrap.appendChild(video);
+        wrap.appendChild(btn);
+        return wrap;
+      }
+
+      function appendBatchAgentModal(count) {
+        var existingBatches = agentModalBatches.querySelectorAll('.generation-batch').length;
+        var batch = document.createElement('div');
+        batch.className = 'generation-batch';
+        for (var i = 0; i < count; i++) {
+          batch.appendChild(createVideoCardSaveToProduct(MOCK_VIDEO_URL, existingBatches * count + i));
+        }
+        agentModalBatches.appendChild(batch);
+      }
+
+      if (btnAiSupplement) {
+        btnAiSupplement.addEventListener('click', function () {
+          videoAgentModalWrap.classList.add('is-open');
+          videoAgentModalWrap.setAttribute('aria-hidden', 'false');
+        });
+      }
+      if (videoAgentModalClose) {
+        videoAgentModalClose.addEventListener('click', function () {
+          videoAgentModalWrap.classList.remove('is-open');
+          videoAgentModalWrap.setAttribute('aria-hidden', 'true');
+        });
+      }
+      videoAgentModalWrap.addEventListener('click', function (e) {
+        if (e.target === videoAgentModalWrap) {
+          videoAgentModalWrap.classList.remove('is-open');
+          videoAgentModalWrap.setAttribute('aria-hidden', 'true');
+        }
+      });
+      if (agentModalBtnGenerate) {
+        agentModalBtnGenerate.addEventListener('click', function () {
+          agentModalZone.classList.add('is-open');
+          agentModalZone.setAttribute('aria-hidden', 'false');
+          agentModalLoading.classList.add('is-visible');
+          setTimeout(function () {
+            agentModalLoading.classList.remove('is-visible');
+            var count = parseInt(countSlider.value, 10) || 2;
+            if (count < 1) count = 1;
+            if (count > 8) count = 8;
+            appendBatchAgentModal(count);
+          }, 3000);
+        });
+      }
+
+      // ---------- 智能提示词弹窗（双 Tab：商品空镜 / 广告素材，对话内容不一致） ----------
+      var modal = document.getElementById('smart-creative-modal');
+      var btnSmart = document.getElementById('btn-smart-creative');
+      var btnClose = document.getElementById('modal-close');
+      var chatMessages = document.getElementById('chat-messages');
+      var chatInput = document.getElementById('chat-input');
+      var chatSend = document.getElementById('chat-send');
+      var smartProductId = document.getElementById('smart-product-id');
+      var smartProductDetail = document.getElementById('smart-product-detail');
+      var smartProductName = document.getElementById('smart-product-name');
+      var smartProductTags = document.getElementById('smart-product-tags');
+
+      var productIdToInfo = {
+        '1001': { name: '【空军一号】AIR FORCE 1 07 LX 日常休闲耐磨 女子运动鞋', selling: ['防污耐磨', '保暖防风', '时尚流行'] },
+        '1002': { name: '【空军一号】AIR FORCE 1 07 LX 日常休闲耐磨 女子运动鞋', selling: ['防污耐磨', '保暖防风', '时尚流行'] },
+        '2001': { name: '【空军一号】AIR FORCE 1 07 LX 日常休闲耐磨 女子运动鞋', selling: ['防污耐磨', '保暖防风', '时尚流行'] }
+      };
+      var defaultProductInfo = { name: '【空军一号】AIR FORCE 1 07 LX 日常休闲耐磨 女子运动鞋', selling: ['防污耐磨', '保暖防风', '时尚流行'] };
+
+      function fillChatInput(text) {
+        var cur = (chatInput.value || '').trim();
+        chatInput.value = cur ? cur + '\n' + text : text;
+        chatInput.focus();
+      }
+
+      function renderProductDetail(id) {
+        var info = productIdToInfo[id] || defaultProductInfo;
+        smartProductName.textContent = info.name;
+        smartProductName.dataset.fill = info.name;
+        smartProductTags.innerHTML = '';
+        (info.selling || []).forEach(function (s) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'smart-modal-product-tag';
+          btn.textContent = s;
+          btn.dataset.fill = s;
+          btn.addEventListener('click', function () { fillChatInput(s); });
+          smartProductTags.appendChild(btn);
+        });
+        smartProductName.onclick = function () { fillChatInput(info.name); };
+        smartProductDetail.hidden = false;
+      }
+
+      if (smartProductId) {
+        smartProductId.addEventListener('blur', function () {
+          var id = (smartProductId.value || '').trim();
+          if (id) renderProductDetail(id); else smartProductDetail.hidden = true;
+        });
+        smartProductId.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            smartProductId.blur();
+          }
+        });
+      }
+
+      var tabConfig = {
+        empty: {
+          intro: '你好，我是智能提示词助手。先了解你想展示的商品与素材，再一起完善分镜与风格，生成适合 Seedance 2.0 的提示词。',
+          stepQuestions: [
+            '【第一步】你想展示什么商品？请直接输入商品标题。',
+            '参考素材情况？有无可用的视频/音频参考？是否要复刻或编辑某段参考视频？（默认您已有可供参考的高清图片，可简短说明或回复「默认」）',
+            '【第二步·内容叙事】是否展示商品卖点？卖点和特征、颜色、功能、细节？需要角色/模特吗？模特性别和形象要求？视频背景要求：室内/户外/街拍/商业场景/节日氛围等？关键情节或对白/旁白？可分段回答或简要概括。',
+            '【视觉风格】整体风格：真人实拍/商业摄影/测评种草/博主分享？色调氛围：明亮/暖色/冷色/节日等？',
+            '【镜头语言】分镜创意有想法吗？如倒放开箱、第一人称（俯拍绑鞋带、手机对镜自拍）、第三人称（街拍跟拍、远景走动、转身展示）、对比分镜（穿前穿后、A/B 款）、特写（面料、拉链、logo）、360° 旋转、转场方式等。景别与运镜：推/拉/摇/移/跟/环绕？',
+            '【动作与节奏】主体动作偏好？随意走动/奔跑/手持展示/表情？节奏舒缓还是急促？需要音乐卡点吗？',
+            '【声音设计】配乐风格？氛围感/温馨/强节奏/DJ？需要环境音或动作音效吗？有对白/旁白吗？什么语气？'
+          ],
+          stepKeys: ['product', 'refs', 'narrative', 'style', 'camera', 'rhythm', 'sound'],
+          buildPrompt: function () {
+            var s = state;
+            var product = (s.product || '').trim() || '商品';
+            var refs = (s.refs || '').trim();
+            var narrative = (s.narrative || '').trim();
+            var style = (s.style || '').trim();
+            var camera = (s.camera || '').trim();
+            var rhythm = (s.rhythm || '').trim();
+            var sound = (s.sound || '').trim();
+            var lines = ['【商品】' + product];
+            if (refs && refs !== '默认') lines.push('【参考素材】' + refs);
+            if (narrative) lines.push('【内容叙事】' + narrative);
+            if (style) lines.push('【视觉风格】' + style);
+            if (camera) lines.push('【镜头语言】' + camera);
+            if (rhythm) lines.push('【动作与节奏】' + rhythm);
+            if (sound) lines.push('【声音设计】' + sound);
+            return lines.join('\n\n');
+          }
+        },
+        ad: {
+          intro: '你好，这里是广告素材助手。请告诉我广告目标与受众，我会帮你整理成适合 Seedance 2.0 的广告向提示词。',
+          stepQuestions: [
+            '这条广告主要想达成什么目标？如：品牌认知、促销转化、新品发布、活动预热等。',
+            '目标受众是谁？年龄、场景或兴趣可简单描述。',
+            '核心卖点或主推信息是什么？需要强调的文案/口播/字幕要点？',
+            '广告调性？如：高级感/接地气/幽默/温情/科技感/节日氛围等。',
+            '有无参考素材或参考视频？是否要复刻某支广告的风格或节奏？（可回复「无」）',
+            '时长与形式偏好？如：15 秒竖版、前 3 秒吸睛等。',
+            '是否需要口播/旁白/字幕？配乐风格或音效需求？'
+          ],
+          stepKeys: ['goal', 'audience', 'selling', 'tone', 'refs', 'format', 'voice'],
+          buildPrompt: function () {
+            var s = state;
+            var goal = (s.goal || '').trim() || '品牌/转化';
+            var audience = (s.audience || '').trim();
+            var selling = (s.selling || '').trim();
+            var tone = (s.tone || '').trim();
+            var refs = (s.refs || '').trim();
+            var format = (s.format || '').trim();
+            var voice = (s.voice || '').trim();
+            var lines = ['【广告目标】' + goal];
+            if (audience) lines.push('【目标受众】' + audience);
+            if (selling) lines.push('【核心卖点/文案】' + selling);
+            if (tone) lines.push('【调性】' + tone);
+            if (refs && refs !== '无') lines.push('【参考素材】' + refs);
+            if (format) lines.push('【时长与形式】' + format);
+            if (voice) lines.push('【口播/配乐】' + voice);
+            return lines.join('\n\n');
+          }
+        }
+      };
+
+      var currentTab = 'empty';
+      var state = {};
+      var currentStep = 0;
+      var finalPrompt = '';
+
+      function appendMsg(role, text) {
+        var div = document.createElement('div');
+        div.className = 'chat-msg ' + role;
+        var content = document.createElement('span');
+        content.className = 'chat-msg-content';
+        content.textContent = text;
+        div.appendChild(content);
+        if (role === 'bot') {
+          var copyIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+          var checkIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+          var copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'chat-msg-copy';
+          copyBtn.setAttribute('aria-label', '复制并填入输入框');
+          copyBtn.innerHTML = copyIcon;
+          copyBtn.addEventListener('click', function () {
+            var raw = content.textContent || '';
+            if (!raw) return;
+            if (promptTargetEl) {
+              promptTargetEl.value = raw;
+              promptTargetEl.focus();
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(raw).then(function () {
+                copyBtn.innerHTML = checkIcon;
+                copyBtn.classList.add('copied');
+                setTimeout(function () {
+                  copyBtn.innerHTML = copyIcon;
+                  copyBtn.classList.remove('copied');
+                }, 1500);
+              });
+            } else {
+              var ta = document.createElement('textarea');
+              ta.value = raw;
+              ta.style.position = 'fixed';
+              ta.style.left = '-9999px';
+              document.body.appendChild(ta);
+              ta.select();
+              try {
+                document.execCommand('copy');
+                copyBtn.innerHTML = checkIcon;
+                copyBtn.classList.add('copied');
+                setTimeout(function () {
+                  copyBtn.innerHTML = copyIcon;
+                  copyBtn.classList.remove('copied');
+                }, 1500);
+              } finally {
+                document.body.removeChild(ta);
+              }
+            }
+          });
+          div.appendChild(copyBtn);
+        }
+        chatMessages.appendChild(div);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+
+      function getConfig() {
+        return tabConfig[currentTab] || tabConfig.empty;
+      }
+
+      function startConversation() {
+        var config = getConfig();
+        state = {};
+        currentStep = 0;
+        finalPrompt = '';
+        chatMessages.innerHTML = '';
+        chatInput.value = '';
+        appendMsg('bot', config.intro);
+        appendMsg('bot', config.stepQuestions[0]);
+      }
+
+      function openModal() {
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+        currentTab = document.querySelector('.smart-modal-tab.active') ? document.querySelector('.smart-modal-tab.active').getAttribute('data-tab') : 'empty';
+        if (currentTab !== 'empty' && currentTab !== 'ad') currentTab = 'empty';
+        startConversation();
+      }
+
+      function closeModal() {
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+      }
+
+      function sendUserReply() {
+        var text = (chatInput.value || '').trim();
+        if (!text) return;
+        var config = getConfig();
+        appendMsg('user', text);
+        chatInput.value = '';
+
+        var key = config.stepKeys[currentStep];
+        state[key] = text;
+        currentStep++;
+
+        if (currentStep >= config.stepQuestions.length) {
+          finalPrompt = config.buildPrompt();
+          appendMsg('bot', '已根据你的回答整理成下面这段提示词，可直接用于即梦 Seedance 2.0。');
+          appendMsg('bot', '【生成的提示词】\n\n' + finalPrompt);
+          return;
+        }
+        appendMsg('bot', config.stepQuestions[currentStep]);
+      }
+
+      document.querySelectorAll('.smart-modal-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var t = this.getAttribute('data-tab');
+          if (t === currentTab) return;
+          document.querySelectorAll('.smart-modal-tab').forEach(function (el) {
+            el.classList.remove('active');
+            el.setAttribute('aria-selected', 'false');
+          });
+          this.classList.add('active');
+          this.setAttribute('aria-selected', 'true');
+          currentTab = t;
+          startConversation();
+        });
+      });
+
+      var promptTargetEl = promptArea;
+      btnSmart.addEventListener('click', function () {
+        promptTargetEl = document.getElementById('prompt-area');
+        openModal();
+      });
+      btnClose.addEventListener('click', closeModal);
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) closeModal();
+      });
+      chatSend.addEventListener('click', sendUserReply);
+      chatInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendUserReply();
+        }
+      });
+      var agentModalBtnSmart = document.getElementById('agent-modal-btn-smart');
+      if (agentModalBtnSmart) {
+        agentModalBtnSmart.addEventListener('click', function () {
+          promptTargetEl = document.getElementById('agent-modal-prompt');
+          openModal();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
