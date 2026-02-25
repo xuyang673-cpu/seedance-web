@@ -75,6 +75,12 @@ git push origin main
 
 - **404 或打不开**：确认仓库为 Public，并等待 1～2 分钟再刷新
 - **部署失败**：在仓库 **Settings → Pages** 确认 Source 为 **GitHub Actions**；在 **Actions** 里查看具体报错日志
+- **`HttpError: Resource not accessible by integration`**：
+  1. 打开仓库 **Settings → Actions → General**
+  2. 找到 **Workflow permissions**
+  3. 选择 **Read and write permissions**（不要选 “Read repository contents and packages only”）
+  4. 点击 **Save**
+  5. 到 **Actions** 里重新运行失败的 workflow（Re-run all jobs），或再推一次代码触发部署
 - **路径问题**：当前站点入口为根目录的 `index.html`，无需子路径
 
 ## 参考
